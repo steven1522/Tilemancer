@@ -16,7 +16,10 @@ struct TilemancerApp: App {
     private let groupSizes = [4, 6, 8]
 
     var body: some Scene {
-        MenuBarExtra("Tilemancer", systemImage: "square.grid.2x2") {
+        // "MenuBarIcon" is a template asset: macOS ignores its colors and uses the
+        // alpha channel only, so it inverts automatically for light, dark and
+        // highlighted menu bars.
+        MenuBarExtra("Tilemancer", image: "MenuBarIcon") {
             Section("Cast") {
                 ForEach(castDivisions, id: \.self) { divisions in
                     item(.castPerApp(divisions))
