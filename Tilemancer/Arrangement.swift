@@ -37,7 +37,16 @@ enum Arrangement: Hashable, Identifiable {
 
     var title: String {
         switch self {
-        case .castPerApp(let n): return "Cast \(n)"
+        case .castPerApp(let divisions):
+            // Named for the ceiling they impose, not the resulting size: an app
+            // with more windows than divisions still subdivides further.
+            switch divisions {
+            case 1:  return "Up to Full Screen"
+            case 2:  return "Up to Half"
+            case 3:  return "Up to a Third"
+            case 4:  return "Up to a Quarter"
+            default: return "Up to 1/\(divisions)"
+            }
         case .tileAll:          return "Tile All Together"
         case .tileGroups(let n): return "Group into \(n)"
         case .tileFrontApp:     return "Tile Front App"

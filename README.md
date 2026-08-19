@@ -1,6 +1,18 @@
-# Tilemancer
+<p align="center">
+  <img src="Artwork/AppIcon-rendered.png" alt="Tilemancer" width="168">
+</p>
 
-A macOS menu bar app that organizes every window on your screen in one click.
+<h1 align="center">Tilemancer</h1>
+
+<p align="center">
+  A macOS menu bar app that organizes every window on your screen in one click.
+</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-14%2B-black?logo=apple" alt="macOS 14+">
+  <img src="https://img.shields.io/badge/Swift-5-orange?logo=swift&logoColor=white" alt="Swift 5">
+  <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
+</p>
 
 No window, no Dock icon, no keyboard shortcuts to memorize. Click the menu bar
 icon, pick an arrangement, done.
@@ -26,10 +38,14 @@ size:
 
 | | Chrome ×3 | Terminal ×5 | Slack ×1 |
 |---|---|---|---|
-| **Cast 1** | thirds | even 3×2 | full screen |
-| **Cast 2** | thirds | even 3×2 | half |
-| **Cast 3** | thirds | even 3×2 | one third |
-| **Cast 4** | thirds | even 3×2 | one quarter |
+| **Up to Full Screen** | thirds | even 3×2 | full screen |
+| **Up to Half** | thirds | even 3×2 | half |
+| **Up to a Third** | thirds | even 3×2 | one third |
+| **Up to a Quarter** | thirds | even 3×2 | one quarter |
+
+The cap only ever makes windows *smaller*, never larger: an app with more windows
+than the cap allows keeps subdividing, which is why Terminal ×5 lands on an even
+3×2 in every row above.
 
 Apps that don't fill their grid rotate through the free slots, so consecutive
 single-window apps spread out — first third, second third, last third, then wrap
@@ -37,7 +53,7 @@ single-window apps spread out — first third, second third, last third, then wr
 
 ## Everything in the menu
 
-**Cast** — `Cast 1` · `Cast 2` · `Cast 3` · `Cast 4`
+**Cast** — `Up to Full Screen` · `Up to Half` · `Up to a Third` · `Up to a Quarter`
 
 **Cascade**
 - `Cascade` — stagger every window diagonally
