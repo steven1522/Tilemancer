@@ -17,3 +17,6 @@ Packages/
 
 # macOS
 .DS_Store
+
+# Local signing config (contains your Team ID)
+ExportOptions.plist

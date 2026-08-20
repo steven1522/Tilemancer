@@ -124,6 +124,21 @@ Tilemancer ignores full screen windows, minimized windows, palettes and
 inspectors. Some apps set a minimum window size. These windows stay larger than
 their cell.
 
+## Release
+
+A release build needs a Developer ID Application certificate and an Apple
+Developer account.
+
+```sh
+cp ExportOptions.plist.template ExportOptions.plist   # then set your team ID
+xcrun notarytool store-credentials "tilemancer" \
+  --apple-id "you@example.com" --team-id YOUR_TEAM_ID
+./Scripts/release.sh
+```
+
+The script archives, signs, notarizes and staples the app. The result is
+`build/Tilemancer.zip`. `ExportOptions.plist` is gitignored.
+
 ## Artwork
 
 The master files are in `Artwork/`. Edit them, then run:
