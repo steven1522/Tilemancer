@@ -6,6 +6,16 @@ struct WindowPlacement {
     let frame: CGRect
 }
 
+/// Which windows an arrangement is allowed to move.
+enum WindowScope {
+    /// Every movable window, on every display.
+    case allWindows
+    /// Only the windows owned by the app that owns the frontmost window.
+    case frontApp
+    /// Only the frontmost window itself.
+    case frontWindow
+}
+
 /// Everything Tilemancer can do in one click.
 ///
 /// Deliberately limited to arrangements that act on *many* windows at once.
@@ -32,6 +42,12 @@ enum Arrangement: Hashable, Identifiable {
     case cascadeFrontApp
     /// Swap window positions end for end. Rectangle: `reverse-all`.
     case reverseAll
+    /// Reshape the frontmost window to an aspect ratio, keeping the height it
+    /// already has or the width it already has.
+    case aspect(AspectRatio, keeping: AspectAxis)
+    /// One of Rectangle's single-window snaps — halves, corners, thirds,
+    /// fourths, sixths, sizing, and the moves between edges and displays.
+    case snap(SnapAction)
 
     var id: Self { self }
 
@@ -54,14 +70,45 @@ enum Arrangement: Hashable, Identifiable {
         case .cascadeByApp:     return "Cascade by App"
         case .cascadeFrontApp:  return "Cascade Front App"
         case .reverseAll:       return "Reverse"
+        case .snap(let action):
+            return action.title
+        case .aspect(let ratio, let axis):
+            return "\(ratio.label) \(axis.label)"
         }
     }
 
-    /// Front-app actions leave every other window untouched.
-    var isScopedToFrontApp: Bool {
+    /// The picture beside the menu item. The multi-window arrangements get a
+    /// symbol for what they do; Cast shows the largest slice it will hand out,
+    /// which is the one thing that separates its four items.
+    var icon: NSImage {
         switch self {
-        case .tileFrontApp, .cascadeFrontApp: return true
-        default: return false
+        case .castPerApp(let divisions):
+            switch divisions {
+            case 1:  return MenuIcon.region(CGRect(x: 0, y: 0, width: 1, height: 1))
+            case 2:  return MenuIcon.region(CGRect(x: 0, y: 0, width: 0.5, height: 1))
+            case 3:  return MenuIcon.region(CGRect(x: 0, y: 0, width: 1.0 / 3.0, height: 1))
+            default: return MenuIcon.region(CGRect(x: 0, y: 0, width: 0.5, height: 0.5))
+            }
+        case .tileAll:         return MenuIcon.grid(columns: 2, rows: 2)
+        case .tileGroups(let regions):
+            // The icon counts the regions: four is a 2x2, six a 3x2, eight a 4x2.
+            return MenuIcon.grid(columns: max(1, regions / 2), rows: 2)
+        case .tileFrontApp:    return MenuIcon.symbol("macwindow.on.rectangle")
+        case .cascadeAll:      return MenuIcon.cascade()
+        case .cascadeByApp:    return MenuIcon.symbol("square.stack.3d.down.right")
+        case .cascadeFrontApp: return MenuIcon.symbol("macwindow")
+        case .reverseAll:      return MenuIcon.symbol("arrow.left.arrow.right")
+        case .aspect(let ratio, _): return MenuIcon.aspect(ratio)
+        case .snap(let action): return action.icon
+        }
+    }
+
+    /// How much of the desktop this arrangement is allowed to touch.
+    var scope: WindowScope {
+        switch self {
+        case .tileFrontApp, .cascadeFrontApp: return .frontApp
+        case .aspect, .snap:                  return .frontWindow
+        default:                              return .allWindows
         }
     }
 
@@ -94,6 +141,29 @@ enum Arrangement: Hashable, Identifiable {
             // number, flipping the arrangement without re-tiling it.
             return zip(windows, windows.reversed()).map {
                 WindowPlacement(element: $0.element, frame: $1.frame)
+            }
+
+        case .snap(let action):
+            // Scoped to the frontmost window, so there is one frame to work out
+            // and the current frame is available for the actions that adjust it
+            // rather than replace it (Larger, Smaller, the moves).
+            return windows.compactMap { window in
+                action.frame(for: window.frame, in: bounds)
+                    .map { WindowPlacement(element: window.element, frame: $0) }
+            }
+
+        case .aspect(let ratio, let axis):
+            // Scoped to a single window, so there is exactly one frame to work
+            // out. The title bar is measured per window rather than assumed:
+            // the shape has to come out right for whichever app is in front,
+            // and a browser's bar is a third taller than a plain one.
+            return windows.compactMap { window in
+                Aspect.fit(ratio,
+                           keeping: axis,
+                           window: window.frame,
+                           titleBarHeight: AX.titleBarHeight(of: window.element),
+                           in: bounds)
+                    .map { WindowPlacement(element: window.element, frame: $0) }
             }
         }
     }

@@ -11,25 +11,46 @@ final class Arranger {
     /// Drives the enabled state of the Undo menu item.
     private(set) var canUndo = false
 
+    /// Drives the enabled state of the Next/Previous Display items, which have
+    /// nowhere to send a window on a single-display Mac.
+    private(set) var displayCount = NSScreen.screens.count
+
     private var snapshot: [WindowPlacement] = []
 
-    private init() {}
+    private init() {
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            self?.displayCount = NSScreen.screens.count
+        }
+    }
 
     func apply(_ arrangement: Arrangement) {
         guard ensureAccessibility() else { return }
 
-        var windows = WindowDiscovery.visibleWindows()
-
-        if arrangement.isScopedToFrontApp {
-            // The frontmost real window identifies the active app. Reading
-            // NSWorkspace.frontmostApplication would be wrong here: opening our
-            // own menu can make Tilemancer the frontmost app.
-            guard let frontPID = windows.first?.pid else { return }
-            windows = windows.filter { $0.pid == frontPID }
+        // Only the arrangements that move everything pay for finding
+        // everything. An arrangement scoped to the front window asks one app
+        // for its windows; asking all of them costs about a second when even
+        // one app is slow to answer.
+        let windows: [DiscoveredWindow]
+        switch arrangement.scope {
+        case .allWindows:  windows = WindowDiscovery.visibleWindows()
+        case .frontApp:    windows = WindowDiscovery.frontmostAppWindows()
+        case .frontWindow: windows = Array(WindowDiscovery.frontmostWindow().map { [$0] } ?? [])
         }
         guard !windows.isEmpty else { return }
 
         captureUndoState(for: windows)
+
+        // A move between displays is the one arrangement whose destination is
+        // not on the display the window is currently on, so it can't be
+        // expressed as a placement within the loop below.
+        if case .snap(let action) = arrangement, let direction = action.displayDirection {
+            move(windows[0], to: direction)
+            return
+        }
 
         for group in windowsByDisplay(windows) {
             let bounds = ScreenGeometry.axVisibleFrame(of: group.screen)
@@ -58,6 +79,36 @@ final class Arranger {
     }
 
     // MARK: - Displays
+
+    /// Sends a window to the neighbouring display and centers it there, keeping
+    /// its size unless the new display is too small to hold it. Rectangle's
+    /// Next/Previous Display.
+    private func move(_ window: DiscoveredWindow, to direction: DisplayDirection) {
+        let screens = displaysLeftToRight()
+        guard screens.count > 1,
+              let current = ScreenGeometry.screen(containing: window.frame),
+              let index = screens.firstIndex(where: {
+                  ScreenGeometry.displayID(of: $0) == ScreenGeometry.displayID(of: current)
+              })
+        else { return }
+
+        // Stepping back by one is stepping forward by count - 1, which keeps
+        // the index positive and both directions wrapping around the row.
+        let step = (direction == .next) ? 1 : screens.count - 1
+        let destination = screens[(index + step) % screens.count]
+        let bounds = ScreenGeometry.axVisibleFrame(of: destination)
+        AX.setFrame(window.element, to: SnapAction.centered(window.frame, in: bounds))
+    }
+
+    /// Displays in the order they are physically arranged, so "next" means the
+    /// one to the right and wraps around at the end of the row.
+    private func displaysLeftToRight() -> [NSScreen] {
+        NSScreen.screens.sorted {
+            let a = ScreenGeometry.axFrame(of: $0)
+            let b = ScreenGeometry.axFrame(of: $1)
+            return a.minX == b.minX ? a.minY < b.minY : a.minX < b.minX
+        }
+    }
 
     private struct DisplayGroup {
         let screen: NSScreen
