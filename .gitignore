@@ -20,3 +20,6 @@ Packages/
 
 # Local signing config (contains your Team ID)
 ExportOptions.plist
+
+# Vendored whisper.cpp framework (fetch with Scripts/fetch-whisper.sh)
+Vendor/

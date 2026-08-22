@@ -33,6 +33,12 @@ if [ "$TEAM_ID" = "YOUR_TEAM_ID" ]; then
     exit 1
 fi
 
+# Dictation links whisper.cpp, which is fetched rather than committed.
+if [ ! -d "Vendor/whisper.xcframework" ]; then
+    echo "==> Fetching whisper.cpp"
+    ./Scripts/fetch-whisper.sh
+fi
+
 rm -rf "$BUILD"
 
 echo "==> Archiving"

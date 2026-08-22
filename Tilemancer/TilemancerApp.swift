@@ -149,7 +149,8 @@ struct TilemancerApp: App {
 
 
 /// Owns the things that have to exist for the whole run rather than for the
-/// life of a menu: the Shift taps that clip the selection.
+/// life of a menu: the Shift taps that clip the selection, and the Fn key held
+/// down to dictate.
 final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private lazy var capture = CaptureShortcut {
@@ -158,5 +159,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         capture.start()
+        Dictation.shared.start()
+    }
+
+    func applicationWillTerminate(_ notification: Notification) {
+        Dictation.shared.shutDown()
     }
 }

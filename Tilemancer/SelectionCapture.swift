@@ -51,10 +51,14 @@ enum SelectionCapture {
     /// was on the pasteboard before.
     private static func viaCopy() -> String? {
         let pasteboard = NSPasteboard.general
-        let saved = contents(of: pasteboard)
+        let saved = Pasteboard.snapshot(pasteboard)
         let before = pasteboard.changeCount
 
-        postCommandC()
+        // Shift was just tapped three times and may still be down; a
+        // synthetic Command-C arriving with Shift held is Command-Shift-C,
+        // which is a different command in most apps.
+        Pasteboard.waitForModifiersToClear()
+        Pasteboard.pressCommand(Pasteboard.c)
 
         // Copying is not instant — the front app handles the keystroke on its
         // own run loop. Waiting on the change count rather than a fixed delay
@@ -69,57 +73,9 @@ enum SelectionCapture {
             : pasteboard.string(forType: .string)
         CaptureLog.write("pasteboard change count \(before) → \(pasteboard.changeCount)")
 
-        restore(saved, to: pasteboard)
+        Pasteboard.restore(saved, to: pasteboard)
 
         let trimmed = copied?.trimmingCharacters(in: .whitespacesAndNewlines)
         return (trimmed?.isEmpty == false) ? trimmed : nil
-    }
-
-    private static func postCommandC() {
-        // Shift was just tapped three times and may still be down; a synthetic
-        // Command-C arriving with Shift held is Command-Shift-C, which is a
-        // different command in most apps. So wait for the hardware modifiers to
-        // clear before sending anything.
-        let deadline = Date().addingTimeInterval(0.2)
-        while Date() < deadline,
-              NSEvent.modifierFlags.intersection(.deviceIndependentFlagsMask) != [] {
-            RunLoop.current.run(mode: .default, before: Date().addingTimeInterval(0.01))
-        }
-
-        let source = CGEventSource(stateID: .combinedSessionState)
-        let c: CGKeyCode = 0x08
-
-        guard let down = CGEvent(keyboardEventSource: source, virtualKey: c, keyDown: true),
-              let up = CGEvent(keyboardEventSource: source, virtualKey: c, keyDown: false) else { return }
-
-        down.flags = .maskCommand
-        up.flags = .maskCommand
-        down.post(tap: .cghidEventTap)
-        up.post(tap: .cghidEventTap)
-    }
-
-    // MARK: - Leaving the pasteboard as we found it
-
-    private static func contents(of pasteboard: NSPasteboard) -> [[NSPasteboard.PasteboardType: Data]] {
-        (pasteboard.pasteboardItems ?? []).map { item in
-            var copy: [NSPasteboard.PasteboardType: Data] = [:]
-            for type in item.types {
-                if let data = item.data(forType: type) { copy[type] = data }
-            }
-            return copy
-        }
-    }
-
-    private static func restore(_ saved: [[NSPasteboard.PasteboardType: Data]],
-                                to pasteboard: NSPasteboard) {
-        pasteboard.clearContents()
-        guard !saved.isEmpty else { return }
-
-        let items = saved.map { stored -> NSPasteboardItem in
-            let item = NSPasteboardItem()
-            for (type, data) in stored { item.setData(data, forType: type) }
-            return item
-        }
-        pasteboard.writeObjects(items)
     }
 }
