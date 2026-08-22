@@ -5,7 +5,7 @@
 <h1 align="center">Tilemancer</h1>
 
 <p align="center">
-  A macOS menu bar app. It arranges all of your windows in one click.
+  A macOS menu bar app. It arranges your windows, keeps your clippings, and types what you say.
 </p>
 
 <p align="center">
@@ -14,46 +14,55 @@
   <img src="https://img.shields.io/badge/license-MIT-blue" alt="MIT license">
 </p>
 
-Tilemancer has no window and no Dock icon. Click the menu bar icon. Select an
-arrangement.
+Tilemancer has no window and no Dock icon. It does three things, and each one is
+a gesture you make without leaving what you are doing.
 
-Tilemancer arranges every window at once. It also has the single window
-commands of [Rectangle](https://github.com/rxhanson/Rectangle): halves, corners,
-thirds, fourths, sixths, eighths, ninths, twelfths, sixteenths, sizing, and the
-moves between edges and displays. Each command uses the same measurements as
-Rectangle.
+| | What you do | What happens |
+|---|---|---|
+| [**Windows**](#windows) | Click the menu bar icon and pick an arrangement | Every window on the display moves at once |
+| [**Clipboard**](#clipboard) | Tap Shift three times | The text you have selected is clipped and filed |
+| [**Dictation**](#dictation) | Hold the Fn key and talk | What you said is typed where the cursor is |
 
-Tilemancer also keeps a clipboard. Tap Shift three times to clip the text you
-have selected. See [Clipboard](#clipboard).
+Everything runs on your Mac. Nothing is uploaded, and none of the three needs an
+account.
 
-## Cast
+## Windows
+
+Click the menu bar icon. Select an arrangement.
+
+Tilemancer arranges every window at once. It also has single window commands:
+halves, corners, thirds, fourths, sixths, eighths, ninths, twelfths, sixteenths,
+sizing, and the moves between edges and displays.
+
+Windows stay on their current display. Tilemancer arranges each display
+separately.
+
+### Cast
 
 Most tiling tools put all windows into one grid. Each new app makes every window
-smaller. Cast does not. Each app tiles the full screen with its own windows. The apps
-overlay each other. Three Chrome windows become thirds. Five Terminal windows
-become an even 3x2 grid. Both fill the same screen.
+smaller. Cast does not. Each app tiles the full screen with its own windows. The
+apps overlay each other. An app with three windows gets thirds. An app with five
+gets an even 3x2 grid. Both fill the same screen.
 
 Each Cast option sets the maximum size of one window.
 
-| Option | Chrome x3 | Terminal x5 | Slack x1 |
+| Option | App with 3 windows | App with 5 windows | App with 1 window |
 |---|---|---|---|
 | Up to Full Screen | thirds | 3x2 | full screen |
 | Up to Half | thirds | 3x2 | half |
 | Up to a Third | thirds | 3x2 | one third |
 | Up to a Quarter | thirds | 3x2 | one quarter |
 
-The option only makes windows smaller. Five Terminal windows get a 3x2 grid in
-all four rows, because five windows are already smaller than a quarter.
+The option only makes windows smaller. Five windows get a 3x2 grid in all four
+rows, because five windows are already smaller than a quarter.
 
 Apps with fewer windows than cells rotate through the free cells. Three apps with
 one window each get the first third, then the second third, then the last third.
 
-## Menu
+### Menu
 
-The top of the menu is Rectangle's menu, in Rectangle's order, so that anyone
-coming from Rectangle finds each command where they expect it. Tilemancer's own
-arrangements are below it. Every command at the top acts on the active window
-only.
+The top of the menu holds the single window commands. Every one of them acts on
+the active window only. Tilemancer's own arrangements are below them.
 
 **Halves and Corners**
 
@@ -74,9 +83,9 @@ only.
 | `Sixteenths` | A 4x4 grid. |
 
 A portrait display turns each grid on its side. A 4x2 grid of eighths becomes a
-2x4 grid. Tilemancer follows Rectangle here, including the difference between
-the grids: a cell of eighths, ninths, twelfths or sixteenths keeps its place in
-reading order, and a cell of sixths travels with the grid as it turns.
+2x4 grid. The grids differ in how they turn: a cell of eighths, ninths, twelfths
+or sixteenths keeps its place in reading order, and a cell of sixths travels with
+the grid as it turns.
 
 **Size and Move**
 
@@ -134,9 +143,9 @@ so the window fills the frame.
 The title bar is excluded. A capture crop removes the bar, so the area below the
 bar is the part that has to be 16:9. Tilemancer measures the bar for each app
 from the position of the close button. macOS centers the close button in the
-bar. A plain title bar is 32 points on macOS 26. An app with a toolbar, like
-Safari or Xcode, reports 52. Chrome reports 40, because the tab strip is part of
-its title bar. An app that hides the close button gets the standard height.
+bar. A plain title bar is 32 points on macOS 26. An app with a toolbar reports
+52. An app whose tab strip is part of its title bar reports 40. An app that
+hides the close button gets the standard height.
 
 A window that gets larger than the display is scaled down to fit. It keeps the
 ratio. The window stays where it is, unless that would put it off the screen.
@@ -147,9 +156,6 @@ ratio. The window stays where it is, unless that would put it off the screen.
 |---|---|
 | `Show Clipboard` | Shows the clipboard panel. Hides it if it is open. |
 | `Undo Last Arrange` | Moves every window back to its previous position. |
-
-Windows stay on their current display. Tilemancer arranges each display
-separately.
 
 ## Clipboard
 
@@ -189,22 +195,123 @@ it.
 Step 2 sends a real Command-C. A terminal with nothing selected reads that as an
 interrupt.
 
-**tmux over ssh.** A selection made inside tmux belongs to tmux on the far
-machine. The terminal window on this Mac has no selection, so steps 1 and 2 find
-nothing. Two ways around it:
-
-- Hold Fn while you drag in Terminal.app. This makes a normal selection in the
-  terminal instead of a selection in tmux.
-- Set `set -g set-clipboard on` in tmux. tmux then sends copied text to this
-  Mac with an OSC 52 escape sequence, and step 3 finds it. The terminal has to
-  support OSC 52. iTerm2, Ghostty, kitty and WezTerm do.
-  [Terminal.app does not](https://github.com/tmux/tmux/wiki/Clipboard).
+Step 3 is there for selections that are not on this Mac at all. Text highlighted
+by a program running on another machine, reached over a remote session, belongs
+to that program: this Mac has no selection to read and nothing for Command-C to
+copy. If that program pushes copied text to this Mac's clipboard as it copies,
+step 3 finds it.
 
 **Files.** Clips are stored in
 `~/Library/Application Support/Tilemancer/clipboard.json`. The file is local,
 needs no account and can be read and edited by hand. Each capture also writes a
 line to `capture.log` in the same folder, which names the step that produced the
 text.
+
+## Dictation
+
+Hold the Fn key. Talk. Let go. What you said is typed where the cursor is.
+
+The key works two ways. Which one you get depends on how long you hold it.
+
+| The key | What happens |
+|---|---|
+| Held down | Records until you let go. |
+| Tapped | Recording stays on. Tap again to end it. |
+| Escape | Throws the recording away. Nothing is pasted. |
+
+A tap is anything under one second. Hold the key for a sentence you already have
+in your head. Tap it for anything longer, and put the key down.
+
+Three sounds mark a dictation. One plays as the microphone opens, before it
+opens in fact, so it is not part of what gets transcribed. One plays as the
+transcript is about to be pasted. One plays when Escape throws a recording away.
+The files are in `Tilemancer/Resources`.
+
+An icon appears in the menu bar while a dictation is running. It is a waveform,
+and its bars fill red from the left with how loud you are, so you can see that
+the microphone is hearing you. When you finish, the same waveform stays in the
+same place and animates on its own while the transcript is made. Then the text
+is pasted into the app you were already in.
+
+| State | Icon |
+|---|---|
+| Recording | A white waveform whose bars fill red with your voice. |
+| Writing the transcript | The same waveform in the menu bar's own colour, animating on its own. |
+| Downloading the model | A download arrow. Hover it for the percentage. |
+| Failed | A warning triangle for three seconds. Hover it for the reason. |
+
+The icon is a status item, so macOS places it among the icons already in your
+menu bar and it never collides with the notch. It is added when a dictation
+starts and taken away when it ends, so it is not there the rest of the time. It
+is one symbol at one size, so the icons either side of it never shift.
+
+The speech never leaves the Mac. Nothing is uploaded and nothing is stored. The
+recording is held in memory and discarded after it is transcribed.
+
+**The model.** Tilemancer transcribes with Whisper large-v3-turbo at full
+precision. Turbo is the distilled Whisper. Its decoder has four layers instead
+of thirty two. It transcribes several times faster than the full model, for a
+difference you will not find in dictated speech. It is not quantized, because
+quantization exists to fit the model on small machines and costs accuracy to do
+it.
+
+The file is 1.6 GB. This is too large for the app bundle, so the first hold of
+the Fn key downloads it. The menu bar icon shows a download arrow while it runs,
+and hovering it gives the percentage. This happens once. The file is stored in
+`~/Library/Application Support/Tilemancer/ggml-large-v3-turbo.bin`.
+
+The model is read from disk on the first dictation of each run, which takes a
+moment. It stays in memory after that, so every later dictation starts at once.
+A minute of speech is transcribed in about a second.
+
+**The Fn key.** Fn carries no shortcuts of its own and no app binds it. It is
+also almost never pressed by accident, unlike Shift, which is why the clipboard
+needs three taps and this needs none.
+
+macOS has its own uses for the key. Open **System Settings > Keyboard** and set
+**Press 🌐 key to** to **Do Nothing**. Every other setting acts first, and
+Tilemancer never sees the hold.
+
+**Language.** Whisper is asked for English. It is not asked to detect the
+language. Detection reads the opening seconds of the audio, and a dictation is
+often shorter than that. A wrong guess does not produce a worse transcript. It
+produces a confident one in another language. Edit `language` in
+`Transcriber.swift` to change it.
+
+**Escape.** Escape throws away a recording while the microphone is still open.
+Tilemancer takes the key for as long as the dictation runs, so it does not also
+close whatever is in front of you. It does not take the key at any other time.
+Once the transcript is being written it is too late — that is a single call that
+cannot be stopped part way, and a cancel that sometimes pasted anyway would be
+worse than none.
+
+**Silence.** Whisper does not return nothing when it hears nothing. It returns
+its best guess at what a transcript of that silence would be, and on room tone
+the guess is usually `Thank you.` or a stray full stop. So Tilemancer measures
+the recording before asking. If the loudest tenth of a second in it does not
+reach the floor, the recording is thrown away and Whisper is never asked.
+
+The floor is measured, not guessed. On the machine this was written on, a quiet
+room reaches 0.005 and ordinary speech reaches 0.040. The floor sits at 0.012.
+Every recording writes what it measured to `capture.log`, so if something you
+said is ever wrongly dropped there is a number to move. It is `silenceFloor` in
+`Dictation.swift`.
+
+Anything that gets past the floor and still comes back with no letters or digits
+in it — a full stop, a dash — is dropped too.
+
+**Short recordings.** Anything under 0.35 seconds of audio is discarded.
+Whisper given a fifth of a second of room tone does not return nothing. It
+returns a plausible sentence.
+
+**How the text is inserted.** Tilemancer puts the transcript on the clipboard,
+presses Command-V in the active app, and puts the previous clipboard contents
+back. Typing the transcript out as keystrokes is the alternative. It is slower
+for a sentence, and autocorrect interferes with it.
+
+**Permissions.** macOS asks for the microphone at the first hold of the key.
+That hold answers the dialog. The hold after it records. Pasting the transcript
+uses the same Accessibility permission that the window commands need.
 
 ## Install
 
@@ -213,10 +320,16 @@ Tilemancer needs macOS 14 or later.
 ```sh
 git clone https://github.com/steven1522/Tilemancer.git
 cd Tilemancer
+./Scripts/fetch-whisper.sh
 open Tilemancer.xcodeproj
 ```
 
 Build and run with Command-R. Then move `Tilemancer.app` to `/Applications`.
+
+`fetch-whisper.sh` downloads the speech framework that dictation is built on and
+checks it against its hash. The framework is 131 MB, which is too large for the
+repository, so it is fetched instead of committed. It is stored in `Vendor/`,
+which is gitignored. The project does not build without it.
 
 macOS asks for Accessibility permission at the first arrangement. Tilemancer
 cannot move the windows of other apps without this permission. Open
@@ -226,7 +339,7 @@ Do not enable the App Sandbox. The sandbox blocks the Accessibility API.
 
 ## How it works
 
-Tilemancer uses two APIs.
+**Windows.** Tilemancer uses two APIs.
 
 The Accessibility API moves and resizes windows. It also lists minimized windows
 and windows on other Spaces.
@@ -243,12 +356,21 @@ Tilemancer reads the owner PID, the layer, the alpha value and the bounds. It
 does not read window titles. Window titles need Screen Recording permission.
 
 Every Accessibility call is answered by the other app on its main thread, so a
-busy app is slow to answer. A running Godot editor takes about 200 milliseconds
-for each call. Two things keep the menu fast. A command that moves one window
-asks one app, not all of them. And each window is read in a single call with
+busy app is slow to answer — a heavy editor can take 200 milliseconds for each
+call. Two things keep the menu fast. A command that moves one window asks one
+app, not all of them. And each window is read in a single call with
 `AXUIElementCopyMultipleAttributeValues`, because the number of calls sets the
 cost, not the number of attributes. A single window command takes about one
 millisecond. Cast and Tile take about 400.
+
+Tilemancer ignores full screen windows, minimized windows, palettes and
+inspectors. Some apps set a minimum window size. These windows stay larger than
+their cell.
+
+**Dictation.** The microphone is recorded straight into the 16 kHz mono samples
+the model wants, converted inside the audio tap rather than afterwards, so a
+dictation never touches the disk. The model is loaded once and kept in memory
+for the rest of the run.
 
 | File | Function |
 |---|---|
@@ -258,7 +380,7 @@ millisecond. Cast and Tile take about 400.
 | `WindowDiscovery.swift` | Finds the windows that Tilemancer can move. |
 | `TileGrid.swift` | Calculates a grid of rectangles. |
 | `CascadeLayout.swift` | Calculates a diagonal stack of rectangles. |
-| `SnapAction.swift` | The single window commands. The measurements of Rectangle. |
+| `SnapAction.swift` | The single window commands and their measurements. |
 | `ScreenRegion.swift` | A rectangle as a fraction of the screen. Handles portrait displays. |
 | `Aspect.swift` | Calculates a rectangle with a fixed aspect ratio. |
 | `MenuIcon.swift` | Draws the menu icons. |
@@ -267,13 +389,20 @@ millisecond. Cast and Tile take about 400.
 | `ClipboardView.swift` | The contents of the panel. |
 | `CaptureShortcut.swift` | Watches for three taps on Shift. |
 | `SelectionCapture.swift` | Reads the selected text from the active app. |
-| `CaptureLog.swift` | Records what each capture did. |
+| `CaptureLog.swift` | Records what each capture and dictation did. |
+| `Pasteboard.swift` | Saves the clipboard and puts it back. Sends Command keys. |
+| `Dictation.swift` | Holds the state of a dictation from key down to paste. |
+| `DictationShortcut.swift` | Watches for the Fn key being held. |
+| `CancelShortcut.swift` | Takes the Escape key while a dictation runs. |
+| `Microphone.swift` | Records the microphone as 16 kHz mono samples. |
+| `Transcriber.swift` | Runs the speech model. Keeps it loaded. |
+| `SpeechModel.swift` | The model file and its first download. |
+| `DictationStatusItem.swift` | The dictation icon in the menu bar. |
+| `DictationView.swift` | What that icon draws. |
+| `Chime.swift` | The sounds a dictation makes. |
+| `TextInsertion.swift` | Pastes the transcript into the active app. |
 | `ScreenGeometry.swift` | Converts between Cocoa and Accessibility coordinates. |
 | `AX.swift` | Swift wrappers for the C Accessibility API. |
-
-Tilemancer ignores full screen windows, minimized windows, palettes and
-inspectors. Some apps set a minimum window size. These windows stay larger than
-their cell.
 
 ## Release
 
@@ -287,8 +416,9 @@ xcrun notarytool store-credentials "tilemancer" \
 ./Scripts/release.sh
 ```
 
-The script archives, signs, notarizes and staples the app. The result is
-`build/Tilemancer.zip`. `ExportOptions.plist` is gitignored.
+The script fetches the speech framework if it is missing, then archives, signs,
+notarizes and staples the app. The result is `build/Tilemancer.zip`.
+`ExportOptions.plist` is gitignored.
 
 ## Artwork
 
