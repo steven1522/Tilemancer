@@ -315,7 +315,18 @@ uses the same Accessibility permission that the window commands need.
 
 ## Install
 
-Tilemancer needs macOS 14 or later.
+Tilemancer needs macOS 14 or later. The app is universal and runs on Apple
+Silicon and Intel. Transcription is measured on Apple Silicon, where it runs on
+the GPU; an Intel Mac will be slower.
+
+### From a release
+
+Download `Tilemancer.zip` from the
+[releases page](https://github.com/steven1522/Tilemancer/releases), unzip it,
+and move `Tilemancer.app` to `/Applications`. Releases are signed and notarized,
+so macOS opens them without a warning.
+
+### From source
 
 ```sh
 git clone https://github.com/steven1522/Tilemancer.git
@@ -329,13 +340,78 @@ Build and run with Command-R. Then move `Tilemancer.app` to `/Applications`.
 `fetch-whisper.sh` downloads the speech framework that dictation is built on and
 checks it against its hash. The framework is 131 MB, which is too large for the
 repository, so it is fetched instead of committed. It is stored in `Vendor/`,
-which is gitignored. The project does not build without it.
+which is gitignored. **The project does not build without it.** Running it once
+after cloning is the whole setup.
 
-macOS asks for Accessibility permission at the first arrangement. Tilemancer
-cannot move the windows of other apps without this permission. Open
-**System Settings > Privacy & Security > Accessibility** and enable Tilemancer.
+Do not enable the App Sandbox. The sandbox blocks the Accessibility API, which
+is how every window command works.
 
-Do not enable the App Sandbox. The sandbox blocks the Accessibility API.
+### Permissions
+
+Tilemancer asks for two, each at the moment it first needs one. It asks for
+nothing else, and it makes no network connection except the one that downloads
+the speech model.
+
+| Permission | Asked for when | Without it |
+|---|---|---|
+| Accessibility | The first arrangement | No window command works, the clipboard cannot read a selection, and a transcript cannot be pasted |
+| Microphone | The first hold of the Fn key | Dictation records nothing |
+
+Accessibility is not granted from a dialog. macOS opens
+**System Settings > Privacy & Security > Accessibility**, and Tilemancer has to
+be enabled there by hand.
+
+The microphone is a normal dialog, but the hold that raises it is spent
+answering it. The hold after it is the one that records.
+
+Both are remembered against the app's identity, so replacing
+`/Applications/Tilemancer.app` with a new build keeps them. A build run from
+Xcode is a different copy in a different place and asks again.
+
+### The first dictation
+
+The first time you hold the Fn key, Tilemancer downloads the 1.6 GB speech
+model. The menu bar icon shows a download arrow and hovering it gives the
+percentage. Nothing is recorded until it finishes, and the download happens
+once.
+
+Set **System Settings > Keyboard > Press 🌐 key to** to **Do Nothing** first, or
+macOS acts on the key before Tilemancer sees it.
+
+## What Tilemancer stores
+
+Everything lives in one folder, `~/Library/Application Support/Tilemancer`.
+Nothing is stored anywhere else, and nothing leaves the Mac.
+
+| File | What it is |
+|---|---|
+| `clipboard.json` | Every clip. Plain JSON, readable and editable by hand. |
+| `capture.log` | What each capture and each dictation did, step by step. The first place to look when something did not work. |
+| `ggml-large-v3-turbo.bin` | The speech model. 1.6 GB. |
+
+To uninstall, delete `Tilemancer.app` and that folder. The folder is worth
+deleting deliberately, because the model in it is 1.6 GB and nothing else on the
+Mac will clean it up.
+
+Recordings are never written to disk. Audio is held in memory and discarded as
+soon as it has been transcribed. Transcripts are not kept either — the text is
+pasted and forgotten.
+
+## Troubleshooting
+
+`capture.log` in the folder above records every step of every capture and
+dictation, including what each recording measured. Most of the answers are in
+it.
+
+| What you see | What it usually is |
+|---|---|
+| Holding Fn does nothing | The globe key is set to something else. **System Settings > Keyboard > Press 🌐 key to > Do Nothing**. The log says so when it starts. |
+| Holding Fn shows the icon but nothing is pasted | Nothing loud enough was heard. The log gives the measured level and the floor it had to clear. |
+| A dictation pastes the wrong words | Whisper is asked for English. Another language needs `language` changed in `Transcriber.swift`. |
+| Something you said was dropped | The silence floor was too high for how you were speaking. The log has the number that fell short; lower `silenceFloor` in `Dictation.swift`. |
+| Three taps on Shift clip nothing | The app in front exposes no selection and answered Command-C with nothing. The log names which step gave up. |
+| Window commands do nothing | Accessibility is not granted, or was granted to a different copy of the app. |
+| A window will not get as small as its cell | The app sets a minimum window size. Nothing can be done from here. |
 
 ## How it works
 
